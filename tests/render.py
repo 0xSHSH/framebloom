@@ -49,4 +49,8 @@ a = next(x for x in probe["streams"] if x["codec_type"]=="audio")
 assert (v["width"],v["height"],v["codec_name"],a["codec_name"]) == (1280,720,"h264","aac")
 assert float(probe["format"]["duration"]) > 2
 subprocess.run(["ffmpeg","-v","error","-xerror","-i","Framebloom.mp4","-f","null","-"],check=True)
+pcm = subprocess.check_output(["ffmpeg", "-v", "error", "-i", "Framebloom.mp4",
+                               "-ac", "1", "-ar", "8000", "-f", "s16le", "-"])
+from array import array
+assert max(map(abs, array("h", pcm))) > 500, "No audible narration"
 print("Playback and full decode passed",probe["format"]["duration"],"seconds")

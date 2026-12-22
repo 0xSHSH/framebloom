@@ -65,31 +65,18 @@ def probe_duration_sec(media_path: str) -> float:
         raise RuntimeError(f"Could not parse duration from ffprobe output: {out}") from exc
 
 
-def _escape_flite_text(text: str) -> str:
-    # ffmpeg flite filter uses single quotes; keep this conservative.
-    return (text or "").replace("\\", " ").replace("'", " ").replace("\n", " ").strip()
-
-
 def _generate_speech_flite(transcription: str, output_audio_path: str) -> tuple[bool, str]:
-    text = _escape_flite_text(transcription)[:800]
-    if not text:
-        text = "Scene narration."
-    cmd = [
-        FFMPEG_BIN,
-        "-y",
-        "-f",
-        "lavfi",
-        "-i",
-        f"flite=text='{text}':voice=slt",
-        "-ar",
-        "44100",
-        "-ac",
-        "1",
-        output_audio_path,
-    ]
-    rc, logs = _run(cmd, timeout=120)
-    ok = rc == 0 and Path(output_audio_path).exists()
-    return ok, logs
+    # Pass narration as data so punctuation cannot alter the filter graph.
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".txt") as script:
+        script.write((transcription or "").strip()[:800] or "Scene narration.")
+        script.flush()
+        cmd = [
+            FFMPEG_BIN, "-y", "-f", "lavfi", "-i",
+            f"flite=textfile='{script.name}':voice=slt",
+            "-ar", "44100", "-ac", "1", output_audio_path,
+        ]
+        rc, logs = _run(cmd, timeout=120)
+        return rc == 0 and Path(output_audio_path).exists(), logs
 
 
 def _generate_speech_say(transcription: str, output_audio_path: str) -> tuple[bool, str]:

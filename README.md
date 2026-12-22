@@ -47,7 +47,9 @@ Browser (HTML + CSS + JavaScript)
 
 ## Renderer choices
 
-The editor offers Manim, OpenCV, HTML + Playwright, Remotion and Motion Canvas. Availability depends on installed runtime libraries and the Node service. The planner can distribute scenes across selected engines.
+**Local AI · Motion cards** uses Ollama to write two short English scenes. The model picks an illustration for each scene from orbits, sunrise and waves. Pillow draws the animation and FFmpeg combines it with synthesized narration into a 720p MP4. These are animated explainers, with a fixed library of illustrations. Review generated facts before sharing.
+
+With cloud keys, the editor also offers Manim, OpenCV, HTML + Playwright, Remotion and Motion Canvas. Availability depends on installed runtime libraries and the Node service. The planner can distribute scenes across selected engines.
 
 ## Quick Start (Docker — recommended)
 
@@ -59,17 +61,22 @@ The editor offers Manim, OpenCV, HTML + Playwright, Remotion and Motion Canvas. 
 ```bash
 git clone https://github.com/0xSHSH/framebloom.git
 cd framebloom
-cp .env.example .env          # set NVIDIA_API_KEY or GROQ_API_KEY
+cp .env.example .env          # no API key needed for local motion cards
 ```
 
 ### 2. Build & launch
 ```bash
-docker compose up --build
+./start.sh
 ```
 
-This starts:
+The first launch downloads the Qwen 2.5 1.5B model and builds the containers. Open [the studio](http://localhost:8000), select **Local AI · Motion cards** and try “Explain how gravity keeps Earth in orbit around the Sun.” Click **Generate video** and use **Download final MP4** when the project finishes. Auto also uses motion cards when no cloud keys are set.
+
+Stop with Ctrl+C. To remove the containers while retaining your projects and model, run `docker compose --profile local-ai down`. For cloud-only use, set a provider key in `.env` and run `docker compose up --build`.
+
+This starts the following services
 | Service | URL |
 |---------|-----|
+| Ollama (local-ai profile) | Internal Compose network |
 | FastAPI app | http://localhost:8000 |
 | Node renderer | Internal Compose network |
 | Redis | localhost:6379 |

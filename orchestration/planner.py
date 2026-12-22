@@ -292,7 +292,10 @@ def planner_node(state: VideoProject) -> Dict[str, Any]:
 
     try:
         requested = state.get("chosen_renderers", [])
-        if "cards" in requested or os.getenv("LLM_PROVIDER") == "ollama":
+        use_local = os.getenv("LLM_PROVIDER") == "ollama" or not (
+            os.getenv("NVIDIA_API_KEY") or os.getenv("GROQ_API_KEY")
+        )
+        if "cards" in requested or (not requested and use_local):
             from app.services.storyboard import plan_cards
             plan = plan_cards(prompt)
             state = {**state, "chosen_renderers": ["cards"]}
@@ -435,7 +438,13 @@ def specialist_node(state: VideoProject) -> Dict[str, Any]:
     pipeline_log: list[str] = [_pipeline_event("specialist", f"specialist_node started with {len(scenes)} scenes")]
 
     log.info("specialist_node", project_id=project_id, scenes=len(scenes))
+    from app.models.project import Project
     with Session(engine) as session:
+        project = session.get(Project, int(project_id))
+        if project:
+            project.status = "rendering"
+            project.json_plan = json.dumps(state["plan"])
+            session.commit()
         for idx, raw_scene in enumerate(scenes, start=1):
             scene_number = int(raw_scene.get("scene_number", idx))
             renderer_name = _normalise_renderer(raw_scene.get("renderer"))

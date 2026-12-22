@@ -1,5 +1,8 @@
 name: Framebloom video test
-on: [push, workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    paths-ignore: ['docs/**', '**.md']
 permissions:
   contents: read
 jobs:
@@ -19,13 +22,13 @@ jobs:
       - run: |
           docker compose --profile local-ai config -q
           sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
           pip install -q -r requirements.txt
           python -c 'import app.main, orchestration.planner'
       - run: |
           docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama:0.6.8
           curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:11434
-          docker exec ollama ollama pull qwen2.5:1.5b
+          docker exec ollama ollama pull qwen2.5:1.5b 2>pull.log || { tail -c 500 pull.log; exit 1; }
       - run: |
           uvicorn app.main:app --port 8432 > api.log 2>&1 &
           curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:8432/health

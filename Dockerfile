@@ -1,7 +1,8 @@
 # -------------------------------------------------------
 # Framebloom — Python application image (Phase 2)
 # -------------------------------------------------------
-FROM python:3.11-slim
+FROM python:3.11-slim-bookworm
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 # System-level deps:
 #   ffmpeg     — video encoding (MoviePy, HTML->MP4 conversion)
