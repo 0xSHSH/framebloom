@@ -8,10 +8,14 @@ Three tables:
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from sqlmodel import Field, SQLModel
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 class Project(SQLModel, table=True):
@@ -26,8 +30,8 @@ class Project(SQLModel, table=True):
     results: Optional[str] = Field(default=None)           # serialised {renderer: path} dict
     error_message: Optional[str] = Field(default=None)
 
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
 
 class RenderJob(SQLModel, table=True):
@@ -42,8 +46,8 @@ class RenderJob(SQLModel, table=True):
     output_path: Optional[str] = Field(default=None)  # path to .mp4 / .gif
     logs: Optional[str] = Field(default=None)         # captured stdout/stderr
 
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
 
 class RenderIteration(SQLModel, table=True):
@@ -57,4 +61,4 @@ class RenderIteration(SQLModel, table=True):
     logs: str = Field(default="")         # execution output
     error: Optional[str] = Field(default=None)  # error text, or None on success
 
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
