@@ -4,6 +4,14 @@ Write a prompt, choose how to render it, and follow each scene from planning to 
 
 ![Framebloom video studio in the light theme](docs/studio.png)
 
+## Watch a sample
+
+[![Earth in orbit, a Framebloom motion card](docs/render.png)](https://github.com/0xSHSH/framebloom/raw/main/docs/Framebloom.mp4)
+
+[Download the narrated MP4](https://github.com/0xSHSH/framebloom/raw/main/docs/Framebloom.mp4) · 8.33 seconds · 1280 × 720
+
+This example uses the local model’s two orbit scenes with edited headlines and narration for accuracy. The [end-to-end test](https://github.com/0xSHSH/framebloom/actions/runs/51087102780) includes the unedited model output and storyboard in its **Framebloom-video** artifact. The test submits a prompt in Chrome, runs Ollama and Celery, plays the result, checks for audible audio and decodes the full file with FFmpeg.
+
 ## Using the studio
 
 - Open `app/templates/index.html` directly to try the interface offline. Generating and saving videos requires the running application.
