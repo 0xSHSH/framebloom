@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
         build-essential \
         ffmpeg \
+        fonts-dejavu-core \
         libgl1 \
         libglib2.0-0 \
         git \

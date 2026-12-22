@@ -1,0 +1,45 @@
+name: Framebloom video test
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: |
+          docker compose --profile local-ai config -q
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
+          pip install -q -r requirements.txt
+          python -c 'import app.main, orchestration.planner'
+      - run: |
+          docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama:0.6.8
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:11434
+          docker exec ollama ollama pull qwen2.5:1.5b
+      - run: |
+          uvicorn app.main:app --port 8432 > api.log 2>&1 &
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:8432/health
+          celery -A celery_tasks.celery_app worker -P solo -l INFO > worker.log 2>&1 &
+          python tests/render.py
+          ffmpeg -loglevel error -ss 1 -i Framebloom.mp4 -frames:v 1 preview.png
+      - if: failure()
+        run: |
+          tail -50 api.log || true
+          tail -70 worker.log || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Framebloom-video
+          path: |
+            Framebloom.mp4
+            storyboard.json
+            preview.png

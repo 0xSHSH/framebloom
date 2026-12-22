@@ -775,6 +775,7 @@
         html_playwright: "HTML + Playwright",
         remotion: "Remotion",
         motion_canvas: "Motion Canvas",
+        cards: "Local AI · Motion cards",
       };
       $("#choices .row").innerHTML = Object.entries(engines)
         .map(
@@ -787,7 +788,12 @@
           document.querySelectorAll("#choices :checked"),
           (el) => el.value,
         );
-      $("#choices").onchange = () => {
+      $("#choices").onchange = ({target}) => {
+        if (target.checked) {
+          for (const item of document.querySelectorAll("#choices input")) {
+            if ((item.value === "cards") !== (target.value === "cards")) item.checked = false;
+          }
+        }
         const list = selected();
         $("#engine span").textContent =
           list.length > 1

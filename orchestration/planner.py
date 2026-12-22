@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
@@ -253,7 +254,7 @@ Framebloom is NOT designed for:
 """
 
 # Renderers this service can execute.
-_SUPPORTED_RENDERERS = {"remotion", "motion_canvas", "manim", "opencv", "html_playwright"}
+_SUPPORTED_RENDERERS = {"cards", "remotion", "motion_canvas", "manim", "opencv", "html_playwright"}
 _RENDERER_ALIASES = {
     "motion-canvas": "motion_canvas",
     "html": "html_playwright",
@@ -290,15 +291,21 @@ def planner_node(state: VideoProject) -> Dict[str, Any]:
         numeric_seed = 42
 
     try:
-        plan: Dict[str, Any] = _run_async(
-            call_llm(
-                prompt=prompt,
-                system=PLANNER_SYSTEM_PROMPT,
-                user=f"project_{project_id}",
-                seed=numeric_seed,
-                response_model=VideoPlan
+        requested = state.get("chosen_renderers", [])
+        if "cards" in requested or os.getenv("LLM_PROVIDER") == "ollama":
+            from app.services.storyboard import plan_cards
+            plan = plan_cards(prompt)
+            state = {**state, "chosen_renderers": ["cards"]}
+        else:
+            plan: Dict[str, Any] = _run_async(
+                call_llm(
+                    prompt=prompt,
+                    system=PLANNER_SYSTEM_PROMPT,
+                    user=f"project_{project_id}",
+                    seed=numeric_seed,
+                    response_model=VideoPlan
+                )
             )
-        )
     except Exception as exc:
         log.error("Planner LLM failed", error=str(exc))
         return {
@@ -492,6 +499,7 @@ def specialist_node(state: VideoProject) -> Dict[str, Any]:
                 "current_renderer": renderer_name,
                 "scenes": [scene_payload],
             }
+            raw_scene["duration_sec"] = scene_payload["duration_sec"]
             result = specialist.run_loop(scene_state, job_id, session)
 
             if result.get("error") or not result.get("output_path"):
@@ -610,6 +618,7 @@ def composer_node(state: VideoProject) -> Dict[str, Any]:
     with Session(engine) as session:
         project = session.get(Project, int(project_id))
         if project:
+            project.json_plan = json.dumps(state.get("plan", {}))
             project.status = final_status
             project.results = json.dumps(results)
             if errors:

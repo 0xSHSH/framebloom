@@ -16,6 +16,8 @@ x-common-env: &common-env
   DATABASE_URL: sqlite:////data/app.db
   ENVIRONMENT: development
   LOG_LEVEL: info
+  OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
   NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
   GROQ_API_KEY: ${GROQ_API_KEY:-}
   RENDER_OUTPUTS_DIR: /tmp/framebloom
@@ -32,6 +34,11 @@ x-python-service: &python-service
   restart: unless-stopped
 
 services:
+  ollama:
+    profiles: ["local-ai"]
+    image: ollama/ollama:0.6.8
+    volumes:
+      - ollama_models:/root/.ollama
   # ---- FastAPI -------------------------------------------------
   fastapi:
     <<: *python-service
@@ -130,6 +137,7 @@ services:
 
 # ---------- Named volumes ----------
 volumes:
+  ollama_models:
   redis_data:
   render_outputs:
   db_data:
