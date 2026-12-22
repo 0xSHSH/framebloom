@@ -1,0 +1,57 @@
+# -------------------------------------------------------
+# Framebloom — Python dependencies (Phase 2)
+# -------------------------------------------------------
+
+# Web framework & server
+fastapi
+uvicorn[standard]
+python-multipart
+httpx
+jinja2
+itsdangerous
+
+# Progress updates (server-sent events)
+sse-starlette
+
+# Database
+sqlmodel
+aiosqlite
+
+# LLM orchestration
+langchain-core
+langgraph
+groq
+openai
+
+# Task queue
+celery[redis]
+redis
+
+# Structured logging
+structlog
+
+# Validation / settings
+pydantic
+pydantic-settings
+
+# Utilities
+python-dotenv
+tenacity
+
+# ---- Phase 2: Renderer deps ----
+
+# OpenCV (headless — no display required)
+opencv-python-headless
+numpy
+
+# Playwright (browser automation for HTML renderer)
+# After pip install, also run: playwright install chromium
+playwright
+
+# Manim (optional — heavy, install separately if needed)
+# manim
+# NOTE: brew install cairo pango pkg-config on macOS first
+# Then: pip install manim
+
+# Blender — not a pip package; install via OS package manager:
+# brew install blender  OR  apt-get install blender

@@ -1,0 +1,71 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node
+node-renderer/node_modules/
+node-renderer/.npm/
+node-renderer/mc-template/node_modules
+# Render outputs
+/tmp/
+outputs/
+render_outputs/
+*.mp4
+*.gif
+*.webm
+*.png
+*.jpg
+
+# Docker
+docker-compose.override.yml
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# MyPy
+.mypy_cache/
+
+# Ruff / Black
+.ruff_cache/
+
+
+node_modules/
+Agent-chat.md
+
+.claude/
+!docs/*.png

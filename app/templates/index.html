@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Framebloom — Video studio</title>
+    <meta
+      name="description"
+      content="Write a prompt, choose a rendering engine, and track your video scene by scene."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ed502b'/%3E%3Cpath fill='white' d='M11 7L25 16L11 25Z'/%3E%3C/svg%3E"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #f8f7f2;
+        --paper: #fff;
+        --ink: #252621;
+        --muted: #666960;
+        --line: #dedfd7;
+        --accent: #bf391b;
+        --tint: #ffede4;
+        --shadow: #48321c0c;
+        --ok: #16694d;
+        --bad: #ac2921;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #181a1a;
+        --paper: #232627;
+        --ink: #f8f6ec;
+        --muted: #b6bbb7;
+        --line: #404445;
+        --accent: #ff977c;
+        --tint: #4b3028;
+        --shadow: #0002;
+        --ok: #82deba;
+        --bad: #ff9a95;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 "Inter",
+          "Segoe UI",
+          Arial,
+          sans-serif;
+      }
+      button,
+      a,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      a,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button,
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: none;
+        text-decoration: none;
+        border: 0;
+        font-weight: 600;
+        transition:
+          background 0.18s,
+          color 0.18s,
+          transform 0.18s;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.65;
+      }
+      svg {
+        display: block;
+        width: 19px;
+        height: 19px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+      }
+      .bar,
+      .row,
+      nav,
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .bar,
+      .row {
+        justify-content: space-between;
+      }
+      .bar {
+        max-width: 1240px;
+        padding: 16px 5%;
+        margin: auto;
+      }
+      .brand {
+        font-size: 22px;
+        letter-spacing: -1.1px;
+        font-weight: 750;
+        gap: 9px;
+      }
+      .brand svg {
+        width: 34px;
+        height: 34px;
+      }
+      nav {
+        gap: 5px;
+      }
+      nav a,
+      button,
+      select,
+      .download {
+        border-radius: 10px;
+        padding: 10px 15px;
+        font-size: 14px;
+      }
+      nav a {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      nav a.active {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      nav a:not(.active):hover,
+      button:not(.primary):hover,
+      .download:hover {
+        background: var(--tint);
+        color: var(--accent);
+      }
+      #theme {
+        width: 41px;
+        padding: 10px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+      }
+      main {
+        max-width: 1056px;
+        width: 90%;
+        margin: auto;
+        padding: clamp(34px, 5vw, 70px) 0 50px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(36px, 5vw, 62px);
+        line-height: 1.12;
+        letter-spacing: -0.059em;
+        font-weight: 600;
+      }
+      em {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        color: var(--accent);
+        letter-spacing: -0.055em;
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: -0.7px;
+        font-weight: 600;
+      }
+      h3 {
+        font-size: 16px;
+        letter-spacing: -0.35px;
+      }
+      small,
+      .quiet {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .kicker {
+        font: 600 11px/1.5 monospace;
+        letter-spacing: 1.8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      #composer,
+      .project,
+      .empty {
+        border: 1px solid var(--line);
+        border-radius: 21px;
+        background: var(--paper);
+      }
+      #composer {
+        margin: 27px 0 36px;
+        padding: 21px 24px 16px;
+        box-shadow:
+          0 12px 32px var(--shadow),
+          0 3px 6px var(--shadow);
+      }
+      #composer:focus-within {
+        border-color: var(--accent);
+      }
+      label,
+      .label {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 106px;
+        background: none;
+        outline: none !important;
+        border: none;
+        resize: vertical;
+        font: inherit;
+        font-size: 19px;
+        line-height: 1.55;
+        padding: 12px 0 0;
+      }
+      textarea::placeholder {
+        color: var(--muted);
+      }
+      .tools {
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .primary {
+        padding: 13px 21px;
+        background: #c4411e;
+        color: white;
+        box-shadow: inset 0 1px 1px #ffffff38;
+      }
+      .primary:hover {
+        background: #a73316;
+      }
+      .secondary,
+      .download,
+      select,
+      input[type="search"] {
+        border: 1px solid var(--line);
+        background: var(--paper);
+      }
+      .secondary[aria-expanded="true"] {
+        background: var(--tint);
+        color: var(--accent);
+      }
+      .secondary[aria-expanded="true"] .chev {
+        transform: rotate(180deg);
+      }
+      #choices {
+        padding-top: 15px;
+      }
+      #choices .row,
+      .filters {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 8px;
+      }
+      #choices label {
+        position: relative;
+        cursor: pointer;
+      }
+      #choices input {
+        position: absolute;
+        opacity: 0;
+      }
+      #choices span {
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 50px;
+        padding: 7px 14px;
+        font-weight: 500;
+      }
+      #choices input:focus-visible + span {
+        outline: 2px solid var(--accent);
+      }
+      #choices input:checked + span {
+        background: var(--tint);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      #choices p {
+        margin-top: 10px;
+      }
+      #message,
+      .error {
+        color: var(--bad);
+        overflow-wrap: anywhere;
+      }
+      #message:not(:empty) {
+        margin: 14px 0;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin: 15px 0 38px;
+      }
+      .idea {
+        display: block;
+        text-align: left;
+        padding: 0;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        overflow: hidden;
+        border-radius: 16px;
+        color: var(--ink);
+      }
+      .art {
+        width: 100%;
+        height: auto;
+        stroke: none;
+      }
+      .idea .row {
+        padding: 13px 16px;
+      }
+      .idea small {
+        display: block;
+        font-weight: 400;
+        margin-top: 2px;
+      }
+      .idea:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 9px 16px var(--shadow);
+      }
+      .section {
+        margin-top: 30px;
+      }
+      .more {
+        font-size: 14px;
+        color: var(--accent);
+      }
+      .empty {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 22px;
+        background: transparent;
+        border-style: dashed;
+      }
+      .empty svg {
+        width: 26px;
+        height: 26px;
+        color: var(--muted);
+      }
+      #projects {
+        display: grid;
+        gap: 12px;
+        margin-top: 15px;
+      }
+      .project {
+        padding: 18px 21px;
+        overflow-wrap: anywhere;
+      }
+      .project .row {
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .project h3 {
+        flex: 1;
+        min-width: 140px;
+        white-space: pre-line;
+      }
+      .status {
+        background: var(--bg);
+        color: var(--muted);
+        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 8px;
+      }
+      .done {
+        color: var(--ok);
+      }
+      .error,
+      .done_with_errors {
+        color: var(--bad);
+      }
+      details {
+        border-top: 1px solid var(--line);
+        margin-top: 14px;
+        padding-top: 12px;
+      }
+      summary {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .scene {
+        border-left: 3px solid var(--accent);
+        padding-left: 12px;
+        margin: 16px 0;
+      }
+      video {
+        display: block;
+        max-height: 380px;
+        width: 100%;
+        background: black;
+        border-radius: 12px;
+        margin: 12px 0;
+      }
+      .filters {
+        display: flex;
+        margin-top: 22px;
+      }
+      input[type="search"] {
+        min-width: 120px;
+        flex: 1;
+        padding: 11px;
+        border-radius: 10px;
+      }
+      .project p,
+      .project .more {
+        margin-top: 10px;
+      }
+      #clear {
+        padding: 3px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        padding: 20px 0;
+        border-top: 1px solid var(--line);
+        margin-top: 34px;
+      }
+      @media (max-width: 720px) {
+        .bar {
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 13px 5%;
+        }
+        nav {
+          order: 3;
+          width: 100%;
+        }
+        nav a {
+          flex: 1;
+          padding: 8px;
+        }
+        #composer {
+          padding: 16px;
+          margin: 22px 0 30px;
+        }
+        textarea {
+          min-height: 150px;
+          font-size: 16px;
+        }
+        .tools,
+        .tools > button,
+        .tools > .row,
+        .primary {
+          width: 100%;
+        }
+        #shortcut {
+          display: none;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+          gap: 10px;
+          margin-bottom: 24px;
+        }
+        .idea {
+          display: flex;
+          align-items: stretch;
+          gap: 0;
+        }
+        .idea .row {
+          flex: 1;
+          padding: 12px;
+        }
+        .art {
+          width: 29%;
+          height: 87px;
+        }
+        h2 {
+          font-size: 19px;
+        }
+        .section .row {
+          flex-wrap: wrap;
+        }
+        .project {
+          padding: 15px;
+        }
+        .project .row {
+          gap: 8px;
+        }
+        #hint {
+          display: none;
+        }
+        footer small {
+          font-size: 11px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg aria-hidden="true" style="position: absolute; width: 0; height: 0">
+      <defs>
+        <symbol id="spark" viewBox="0 0 24 24">
+          <path
+            d="M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4ZM19 2V8M16 5H22"
+          />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24">
+          <path d="M5 12H19M13 6L19 12L13 18" />
+        </symbol>
+        <symbol id="films" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M3 9H21M8 4L5 9M14 4L11 9M20 4L17 9" />
+        </symbol>
+        <symbol id="moon" viewBox="0 0 24 24">
+          <path d="M20 15A9 9 0 019 3A9 9 0 1020 15Z" />
+        </symbol>
+        <symbol id="sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2V5M12 19V22M2 12H5M19 12H22M5 5L7 7M17 17L19 19M5 19L7 17M17 7L19 5"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="bar">
+        <a href="#studio" class="brand"
+          ><svg viewBox="0 0 36 36" stroke="none" aria-hidden="true">
+            <rect width="36" height="36" rx="11" fill="#e2522b" stroke="none" />
+            <path
+              d="M9 8L27 18L9 28V21L15 18L9 15Z"
+              fill="white"
+              stroke="none"
+            /></svg
+          >Framebloom</a
+        >
+        <nav aria-label="Workspace">
+          <a href="#studio"
+            ><svg><use href="#spark" /></svg>Studio</a
+          ><a href="#library"
+            ><svg><use href="#films" /></svg>Projects</a
+          >
+        </nav>
+        <button id="theme" aria-label="Change theme">
+          <svg><use href="#moon" /></svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section id="studio">
+        <div class="kicker">
+          <svg><use href="#spark" /></svg>Text to video
+        </div>
+        <h1>What will you <em>create?</em></h1>
+        <form id="composer">
+          <div class="row">
+            <label for="prompt">Video prompt</label>
+            <div class="row">
+              <small id="count">0 characters</small
+              ><button type="button" id="clear" hidden>Clear</button>
+            </div>
+          </div>
+          <textarea
+            id="prompt"
+            required
+            placeholder="Describe a scene, the camera movement, and the mood you want…"
+            aria-describedby="message"
+          ></textarea>
+          <div class="tools">
+            <button
+              type="button"
+              id="engine"
+              class="secondary"
+              aria-expanded="false"
+              aria-controls="choices"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M3 7H8M12 7H21M3 17H13M17 17H21" />
+                <circle cx="10" cy="7" r="2" />
+                <circle cx="15" cy="17" r="2" /></svg
+              ><span>Auto renderer</span
+              ><svg viewBox="0 0 24 24" class="chev">
+                <path d="M6 9L12 15L18 9" />
+              </svg>
+            </button>
+            <div class="row">
+              <small id="shortcut">Ctrl + Enter</small
+              ><button class="primary" id="generate">
+                <svg><use href="#spark" /></svg><span>Generate video</span>
+              </button>
+            </div>
+          </div>
+          <div id="choices" hidden>
+            <div class="row"></div>
+            <p class="quiet">
+              Choose one or more engines, or leave all unchecked for automatic
+              selection.
+            </p>
+          </div>
+          <p id="message" role="alert"></p>
+        </form>
+        <div class="row">
+          <h2>Start with an idea</h2>
+          <small id="hint">Select a prompt to edit it</small>
+        </div>
+        <div class="cards" id="ideas"></div>
+      </section>
+      <section class="section">
+        <div class="row">
+          <h2 id="heading">Recent projects</h2>
+          <a id="more" class="more" href="#library"
+            >View all <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
+        <div class="filters" hidden>
+          <input
+            type="search"
+            aria-label="Search projects"
+            placeholder="Search by prompt or ID"
+          /><select aria-label="Filter projects">
+            <option value="">All statuses</option>
+            <option value="active">In progress</option>
+            <option value="done">Completed</option>
+            <option value="done_with_errors">Partial</option>
+            <option value="error">Failed</option>
+          </select>
+        </div>
+        <div id="projects"></div>
+      </section>
+      <footer>
+        <small>Framebloom Studio</small><small id="sync" role="status"></small>
+      </footer>
+    </main>
+    <script>
+      const $ = (q) => document.querySelector(q);
+      const esc = (t) =>
+        String(t ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      const arrow = '<svg><use href="#arrow"/></svg>';
+      const promptBox = $("#prompt");
+      const read = (k) => {
+        try {
+          return localStorage.getItem("framebloom." + k);
+        } catch {
+          return null;
+        }
+      };
+      const save = (k, v) => {
+        try {
+          localStorage.setItem("framebloom." + k, v);
+        } catch {}
+      };
+      function theme(mode) {
+        document.documentElement.dataset.theme = mode;
+        const dark = mode === "dark";
+        $("#theme use").setAttribute("href", dark ? "#sun" : "#moon");
+        $("#theme").title = "Switch to " + (dark ? "light" : "dark") + " theme";
+        $("#theme").setAttribute("aria-label", $("#theme").title);
+      }
+      theme(
+        read("theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light"),
+      );
+      $("#theme").onclick = () => {
+        const mode =
+          document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        theme(mode);
+        save("theme", mode);
+      };
+      const examples = [
+        [
+          "Solar eclipse",
+          "Science explainer",
+          "Explain a solar eclipse in 20 seconds. Show the Sun, Moon and Earth in a side view, animate the Moon moving between them and label the shadow on Earth.",
+          `
+ <defs><linearGradient id="space" x2="1" y2="1"><stop stop-color="#131337"/><stop offset="1" stop-color="#6753b8"/></linearGradient><radialGradient id="ball" cx=".12" cy=".18" r=".9"><stop stop-color="#fff3ca"/><stop offset=".22" stop-color="#ffa15f"/><stop offset=".6" stop-color="#cf4760"/><stop offset="1" stop-color="#371f60"/></radialGradient></defs>
+ <rect width="400" height="162" fill="url(#space)"/>
+ ${Array.from({ length: 72 }, (_, i) => '<circle fill="#fff9f2" cx="' + ((i * 89) % 413) + '" cy="' + ((i * i * 31) % 163) + '" r="' + (i % 4 ? 0.65 : 1.3) + '"/>').join("")}
+ <g transform="rotate(-16 200 81)">
+ <g stroke="#e6dcff" stroke-width="1" opacity=".6"><ellipse cx="200" cy="81" rx="186" ry="49"/><ellipse cx="200" cy="81" rx="139" ry="33"/><ellipse cx="200" cy="81" rx="108" ry="23"/></g>
+ <circle cx="200" cy="81" r="61" fill="url(#ball)"/>
+ <path d="M61 81 A139 33 0 0 0 339 81M92 81 A108 23 0 0 0 308 81" stroke="#ffecdb" stroke-width="1"/>
+ <circle cx="105" cy="106" r="11" fill="#fff2c7"/><circle cx="344" cy="50" r="5" fill="#cbadff"/></g>`,
+        ],
+        [
+          "Peak to peak",
+          "Cinematic landscape",
+          "Create a 15-second sunrise over layered mountain silhouettes. Move slowly through the foothills with parallax, reveal a glowing sun in warm amber mist and finish on the distant ridge.",
+          `
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ff9063"/><stop offset=".8" stop-color="#ffdb91"/></linearGradient></defs>
+ <rect width="400" height="162" fill="url(#sky)"/><circle cx="241" cy="73" r="49" fill="#fff2c1"/>
+ <path fill="#ef8351" d="M0 93L64 62L110 76L177 45L254 90L300 65L400 89V162H0Z"/>
+ <path fill="#c65136" d="M0 89L67 103L121 71L167 99L226 116L318 60L350 74L400 39V162H0Z"/>
+ <path fill="#7c3540" d="M0 50L57 76L80 75L165 118L209 131L254 127L314 116L400 77V162H0Z"/>
+ <path fill="#34243c" d="M0 96L74 115L126 137L207 156L292 137L362 103L400 97V162H0Z"/>
+ <path stroke="#582945" stroke-width="2" d="M86 35Q92 32 97 39Q100 32 107 32M123 24Q126 21 130 26Q133 22 137 22M109 50Q113 48 117 53Q120 48 124 49"/>`,
+        ],
+        [
+          "Growth in motion",
+          "Data story",
+          "Animate a clean bar chart showing quarterly sales of 12, 18, 25 and 40 thousand units. Reveal each bar in sequence, add a trend line, then highlight the strongest quarter.",
+          `
+ <defs><linearGradient id="sea" x2=".8" y2="1"><stop stop-color="#063e41"/><stop offset="1" stop-color="#118379"/></linearGradient><linearGradient id="bar" x2="0" y2="1"><stop stop-color="#acffe2"/><stop offset="1" stop-color="#41c8a6"/></linearGradient></defs>
+ <rect width="400" height="162" fill="url(#sea)"/>
+ <g stroke="#8addbd" opacity=".22" stroke-width=".8" transform="translate(200 155) scale(1 .45) rotate(45)">${Array.from({ length: 19 }, (_, i) => '<path d="M-450 ' + (i * 40 - 450) + "h900 M" + (i * 40 - 450) + ' -450v900"/>').join("")}</g>
+ ${[26, 43, 64, 101].map((h, i) => `<g transform="translate(${76 + i * 62} ${132 - i * 6})"><path fill="${i === 3 ? "#dffa69" : "url(#bar)"}" d="M0 0v-${h}l27 12v${h}Z"/><path fill="${i === 3 ? "#9dc630" : "#129988"}" d="M27 12v-${h}l27 -12v${h}Z"/><path fill="${i === 3 ? "#f5ffb0" : "#d7ffed"}" d="M0 -${h}l27 -12 27 12 -27 12Z"/></g>`).join("")}
+ <path d="M47 90L112 57L157 57L228 19M210 18L228 19L220 35" stroke="#efffa0" stroke-width="3"/>`,
+        ],
+      ];
+      $("#ideas").innerHTML = examples
+        .map(
+          ([title, type, , art], i) =>
+            `<button class="idea" data-index="${i}"><svg class="art" viewBox="0 0 400 162" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg><span class="row"><span>${title}<small>${type}</small></span>${arrow}</span></button>`,
+        )
+        .join("");
+      function draft(value) {
+        promptBox.value = value;
+        save("draft", value);
+        $("#count").textContent = value.length + " characters";
+        $("#clear").hidden = !value;
+        $("#message").textContent = "";
+      }
+      draft(read("draft") || "");
+      promptBox.oninput = () => draft(promptBox.value);
+      function fill(value) {
+        draft(value);
+        promptBox.focus();
+        promptBox.setSelectionRange(value.length, value.length);
+      }
+      $("#clear").onclick = () => fill("");
+      $("#ideas").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (b) fill(examples[b.dataset.index][2]);
+      };
+      const engines = {
+        manim: "Manim",
+        opencv: "OpenCV",
+        html_playwright: "HTML + Playwright",
+        remotion: "Remotion",
+        motion_canvas: "Motion Canvas",
+      };
+      $("#choices .row").innerHTML = Object.entries(engines)
+        .map(
+          ([key, label]) =>
+            `<label><input type="checkbox" name="renderers" value="${key}"><span>${label}</span></label>`,
+        )
+        .join("");
+      const selected = () =>
+        Array.from(
+          document.querySelectorAll("#choices :checked"),
+          (el) => el.value,
+        );
+      $("#choices").onchange = () => {
+        const list = selected();
+        $("#engine span").textContent =
+          list.length > 1
+            ? list.length + " renderers"
+            : engines[list[0]] || "Auto renderer";
+      };
+      $("#engine").onclick = () => {
+        $("#choices").hidden = !$("#choices").hidden;
+        $("#engine").setAttribute(
+          "aria-expanded",
+          String(!$("#choices").hidden),
+        );
+      };
+      if (navigator.platform.includes("Mac"))
+        $("#shortcut").textContent = "⌘ + Enter";
+      promptBox.onkeydown = (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          $("#composer").requestSubmit();
+        }
+      };
+      const labels = {
+        pending: "Queued",
+        planning: "Planning",
+        planned: "Planned",
+        rendering: "Rendering",
+        done: "Completed",
+        done_with_errors: "Partial",
+        error: "Failed",
+      };
+      const active = (p) =>
+        !["done", "done_with_errors", "error"].includes(p.status);
+      const library = () => location.hash === "#library";
+      const offline = location.protocol === "file:";
+      let projects = [],
+        stream,
+        version = 0,
+        failed = false,
+        loaded = offline;
+      function media(src, label) {
+        return `<p><a class="download" href="${src}" download>${esc(label)} ↓</a></p><video src="${src}" controls playsinline preload="metadata"></video>`;
+      }
+      function card(p) {
+        const id = Number(p.project_id);
+        const scenes = p.plan?.scenes || [],
+          jobs = p.render_jobs || [];
+        const status = Object.hasOwn(labels, p.status) ? p.status : "pending";
+        const plan = scenes.length
+          ? `<details class="plan"><summary>${scenes.length} scenes · ${Math.round(scenes.reduce((sum, s) => sum + (Number(s.duration_sec) || 0), 0) * 10) / 10}s · View plan</summary>
+ ${scenes.map((s, i) => `<div class="scene"><small>Scene ${i + 1} · ${esc(s.renderer)} · ${esc(s.duration_sec)}s</small><p>${esc(s.video_description || s.description)}</p><p class="quiet">${esc(s.audio_transcription)}</p></div>`).join("")}
+ <p>${esc(p.plan.narration_text)}</p></details>`
+          : "";
+        return `<div class="row"><h3>${esc(p.prompt)}</h3><span class="status ${status}">${labels[status]}</span></div>
+ <div class="row"><small>#${id} · ${esc(p.created_at?.slice(0, 10))}</small><button class="more" data-reuse="${id}">Reuse prompt</button></div>
+ ${p.error_message ? `<p class="error">${esc(p.error_message)}</p>` : ""}
+ ${p.results?.final_mp4 ? media("/projects/" + id + "/final-output", "Download final MP4") : ""}
+ ${plan}
+ ${jobs.length ? `<details class="renders" ${active(p) ? "open" : ""}><summary>Render jobs (${jobs.length})</summary>${jobs.map((j) => `<p>${esc(j.renderer)} · ${esc(labels[j.status] || j.status)}</p>${j.status === "done" && j.output_path ? media("/render-outputs/" + Number(j.job_id), "Download clip") : ""}`).join("")}</details>` : ""}`;
+      }
+      function render() {
+        const root = $("#projects"),
+          full = library();
+        const q = $("input[type=search]").value.toLowerCase().trim(),
+          filter = $("select").value;
+        const rows = full
+          ? projects.filter(
+              (p) =>
+                (p.prompt + " #" + p.project_id).toLowerCase().includes(q) &&
+                (!filter ||
+                  (filter === "active" ? active(p) : p.status === filter)),
+            )
+          : projects.slice(0, 3);
+        const keep = new Set();
+        for (const p of rows) {
+          const key = "project-" + Number(p.project_id);
+          keep.add(key);
+          let el = document.getElementById(key);
+          if (!el) {
+            el = document.createElement("article");
+            el.className = "project";
+            el.id = key;
+          }
+          const html = card(p);
+          if (el.snapshot !== html) {
+            const opened = Array.from(
+              el.querySelectorAll("details[open]"),
+              (s) => s.className,
+            );
+            el.innerHTML = html;
+            el.snapshot = html;
+            for (const cls of opened) {
+              const d = el.querySelector("details." + cls);
+              if (d) d.open = true;
+            }
+          }
+          const ref = root.children[keep.size - 1];
+          if (el !== ref) root.insertBefore(el, ref || null);
+        }
+        for (const e of [...root.children]) if (!keep.has(e.id)) e.remove();
+        if (!rows.length) {
+          const message =
+            failed && !projects.length
+              ? "Cannot load projects."
+              : !loaded
+                ? "Loading projects…"
+                : projects.length
+                  ? "No matching projects"
+                  : offline
+                    ? "Preview mode"
+                    : "No projects yet";
+          const detail = offline
+            ? "Start the app to generate and save videos."
+            : failed
+              ? "Check the server and try again."
+              : projects.length
+                ? "Try another search or status."
+                : "Your video projects will appear here.";
+          root.innerHTML = `<div class="empty"><svg><use href="#films"/></svg><div><h3>${message}</h3><small>${detail}</small></div>${failed ? "<button data-retry>Retry</button>" : ""}</div>`;
+        }
+      }
+      function route() {
+        const full = library();
+        $("#studio").hidden = full;
+        $(".filters").hidden = !full;
+        $("#more").hidden = full;
+        $("#heading").textContent = full ? "Projects" : "Recent projects";
+        document.querySelectorAll("nav a").forEach((a, i) => {
+          const on = Boolean(i) === full;
+          a.classList.toggle("active", on);
+          if (on) a.setAttribute("aria-current", "page");
+          else a.removeAttribute("aria-current");
+        });
+        render();
+        window.scrollTo(0, 0);
+      }
+      window.onhashchange = route;
+      $("input[type=search]").oninput = render;
+      $("select").onchange = render;
+      $("#projects").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.hasAttribute("data-retry")) return refresh();
+        const p = projects.find(
+          (p) => p.project_id === Number(b.dataset.reuse),
+        );
+        if (p) {
+          location.hash = "studio";
+          route();
+          fill(p.prompt);
+        }
+      };
+      async function refresh() {
+        if (offline) return;
+        const rev = ++version;
+        try {
+          const response = await fetch("/projects", { cache: "no-store" });
+          if (!response.ok) throw Error();
+          const list = await response.json();
+          if (rev !== version || !Array.isArray(list)) return;
+          projects = list;
+          loaded = true;
+          failed = false;
+          $("#sync").textContent = list.some(active) ? "Updating renders…" : "";
+        } catch {
+          if (rev !== version) return;
+          failed = true;
+          $("#sync").textContent = "Sync paused · Retrying";
+        }
+        render();
+      }
+      function follow(id) {
+        stream?.close();
+        if (!window.EventSource) return;
+        const es = (stream = new EventSource("/progress/" + Number(id)));
+        es.addEventListener("status", (e) => {
+          const d = JSON.parse(e.data),
+            p = projects.find((p) => p.project_id === id);
+          if (p) {
+            Object.assign(p, d);
+            render();
+          }
+          if (!active(d)) {
+            es.close();
+            refresh();
+          }
+        });
+        es.addEventListener("close", () => es.close());
+        es.onerror = () => es.close();
+      }
+      $("#composer").onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = $("#generate"),
+          prompt = promptBox.value.trim(),
+          renderers = selected();
+        if (btn.disabled) return;
+        if (!prompt) {
+          $("#message").textContent = "Describe a video first.";
+          promptBox.focus();
+          return;
+        }
+        if (offline) {
+          $("#message").textContent =
+            "Open the running app to submit a render.";
+          return;
+        }
+        btn.disabled = true;
+        $("#generate span").textContent = "Submitting…";
+        $("#message").textContent = "";
+        try {
+          const r = await fetch("/projects", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              prompt,
+              renderers: renderers.length ? renderers : null,
+            }),
+          });
+          if (!r.ok)
+            throw Error(
+              "Could not queue the project (" +
+                r.status +
+                "). Check the server and retry.",
+            );
+          const project = await r.json();
+          version++;
+          failed = false;
+          loaded = true;
+          projects = [
+            project,
+            ...projects.filter((p) => p.project_id !== project.project_id),
+          ];
+          render();
+          follow(project.project_id);
+          if (!library()) $("#projects").scrollIntoView({ block: "nearest" });
+        } catch (err) {
+          $("#message").textContent = err.message;
+        } finally {
+          btn.disabled = false;
+          $("#generate span").textContent = "Generate video";
+        }
+      };
+      route();
+      refresh();
+      if (!offline)
+        setInterval(() => {
+          if (!document.hidden) refresh();
+        }, 6000);
+    </script>
+  </body>
+</html>

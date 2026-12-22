@@ -1,0 +1,21 @@
+# -------------------------------------------------------
+# Framebloom — Node renderer image
+# -------------------------------------------------------
+FROM node:20-slim
+
+WORKDIR /app
+
+# Install dependencies first for layer caching
+COPY node-renderer/package*.json ./
+RUN npm ci --omit=dev
+
+# Copy source
+COPY node-renderer/src/ ./src/
+
+# Non-root user
+RUN mkdir -p /tmp/framebloom && chown node:node /tmp/framebloom
+USER node
+
+EXPOSE 3000
+
+CMD ["node", "src/index.js"]
